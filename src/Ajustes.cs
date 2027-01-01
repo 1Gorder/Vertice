@@ -70,7 +70,7 @@ static class RyData {
 #WindowShake¦0¦0¦1¦E¦Não minimizar ao sacudir¦Balançar uma janela deixa de esconder as outras.¦Explorador e menus
 +S¦U¦Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced¦DisallowShaking¦DWORD¦1
 -D¦U¦Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced¦DisallowShaking
-#GlobalTimerResolution¦0¦0¦1¦R¦Temporizador preciso para todos¦Volta ao comportamento antigo, em que o pedido de precisão de um programa vale para o sistema inteiro. O ganho varia por jogo.¦Jogos, mouse e teclado
+#GlobalTimerResolution¦0¦0¦0¦R¦Temporizador preciso para todos¦Volta ao comportamento antigo, em que o pedido de precisão de um programa vale para o sistema inteiro. O ganho varia por jogo.¦Jogos, mouse e teclado
 +S¦M¦SYSTEM\CurrentControlSet\Control\Session Manager\kernel¦GlobalTimerResolutionRequests¦DWORD¦1
 -D¦M¦SYSTEM\CurrentControlSet\Control\Session Manager\kernel¦GlobalTimerResolutionRequests
 #HPET¦0¦2¦0¦R¦Trocar a fonte do relógio (HPET)¦Muda como o Windows marca o tempo. Pode melhorar ou piorar conforme a placa-mãe, então compare antes de manter.¦Jogos, mouse e teclado
@@ -147,7 +147,7 @@ static class RyData {
 -D¦M¦SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\[NVIDIA]¦DisableASyncPstates
 -D¦M¦SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\[INTEL]¦Display1_DisableAsyncFlips
 -D¦M¦SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\[INTEL]¦AdaptiveVsyncEnable
-#SystemProfile¦0¦0¦1¦R¦Jogo na frente da fila¦Dá ao jogo e ao áudio mais prioridade de processador, vídeo e rede. Exige reinício.¦Jogos, mouse e teclado
+#SystemProfile¦0¦0¦0¦R¦Jogo na frente da fila¦Dá ao jogo e ao áudio mais prioridade de processador, vídeo e rede. Exige reinício.¦Jogos, mouse e teclado
 +S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile¦SystemResponsiveness¦DWORD¦10
 +S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile¦NoLazyMode¦DWORD¦1
 +S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile¦AlwaysOn¦DWORD¦1
@@ -161,12 +161,6 @@ static class RyData {
 +S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Low Latency¦Scheduling Category¦SZ¦High
 +S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Low Latency¦SFIO Priority¦SZ¦High
 +S¦M¦SYSTEM\CurrentControlSet\Control\GraphicsDrivers¦HwSchMode¦DWORD¦2
-+S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchIndexer.exe\PerfOptions¦CpuPriorityClass¦DWORD¦5
-+S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\ctfmon.exe\PerfOptions¦CpuPriorityClass¦DWORD¦5
-+S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\fontdrvhost.exe\PerfOptions¦CpuPriorityClass¦DWORD¦1
-+S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\fontdrvhost.exe\PerfOptions¦IoPriority¦DWORD¦0
-+S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sihost.exe\PerfOptions¦CpuPriorityClass¦DWORD¦1
-+S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sihost.exe\PerfOptions¦IoPriority¦DWORD¦0
 -S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile¦SystemResponsiveness¦DWORD¦20
 -D¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile¦NoLazyMode
 -D¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile¦AlwaysOn
@@ -180,10 +174,6 @@ static class RyData {
 -S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Low Latency¦Scheduling Category¦SZ¦Medium
 -S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Low Latency¦SFIO Priority¦SZ¦Normal
 -D¦M¦SYSTEM\CurrentControlSet\Control\GraphicsDrivers¦HwSchMode
--X¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchIndexer.exe\PerfOptions
--X¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\ctfmon.exe\PerfOptions
--X¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\fontdrvhost.exe\PerfOptions
--X¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sihost.exe\PerfOptions
 #OptimizeNTFS¦0¦0¦1¦R¦Menos gravações no disco¦O Windows para de anotar cada leitura de arquivo e de criar nomes curtos do tempo do DOS.¦Memória e disco
 +S¦M¦SYSTEM\CurrentControlSet\Control\FileSystem¦NtfsDisableLastAccessUpdate¦DWORD¦2147483649
 +S¦M¦SYSTEM\CurrentControlSet\Control\FileSystem¦NtfsDisable8dot3NameCreation¦DWORD¦1
@@ -191,8 +181,8 @@ static class RyData {
 -S¦M¦SYSTEM\CurrentControlSet\Control\FileSystem¦NtfsDisableLastAccessUpdate¦DWORD¦2147483650
 -S¦M¦SYSTEM\CurrentControlSet\Control\FileSystem¦NtfsDisable8dot3NameCreation¦DWORD¦2
 -S¦M¦SYSTEM\CurrentControlSet\Control\FileSystem¦NtfsMftZoneReservation¦DWORD¦0
-#PrioritizeForegroundApplications¦0¦0¦1¦R¦Foco na janela ativa¦O programa que está na sua frente recebe mais tempo de processador.¦Jogos, mouse e teclado
-+S¦M¦SYSTEM\CurrentControlSet\Control\PriorityControl¦Win32PrioritySeparation¦DWORD¦42
+#PrioritizeForegroundApplications¦0¦0¦0¦R¦Foco na janela ativa¦O programa que está na sua frente recebe mais tempo de processador.¦Jogos, mouse e teclado
++S¦M¦SYSTEM\CurrentControlSet\Control\PriorityControl¦Win32PrioritySeparation¦DWORD¦38
 -S¦M¦SYSTEM\CurrentControlSet\Control\PriorityControl¦Win32PrioritySeparation¦DWORD¦2
 #LowDiskSpaceChecks¦0¦1¦0¦¦Silenciar o aviso de disco cheio¦O alerta de pouco espaço deixa de aparecer. Acompanhe o espaço por conta própria.¦Memória e disco
 +S¦U¦Software\Microsoft\Windows\CurrentVersion\Policies\Explorer¦NoLowDiskSpaceChecks¦DWORD¦1
@@ -843,7 +833,6 @@ static class RyData {
 -V¦WerSvc¦2
 -P¦Get-NetFirewallRule -DisplayName 'Block-Windows-Error-Reporting' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 #GameBar¦2¦2¦0¦¦Desligar a Game Bar¦Desliga a barra e a gravação do Xbox. Também para o GameInput, usado por alguns controles e jogos.¦Serviços do Windows
-+S¦M¦SOFTWARE\Microsoft\Windows\Dwm¦OverlayTestMode¦DWORD¦5
 +S¦U¦Software\Microsoft\Windows\CurrentVersion\GameDVr¦AppCaptureEnabled¦DWORD¦0
 +S¦U¦Software\Microsoft\Windows\CurrentVersion\GameDVr¦AudioCaptureEnabled¦DWORD¦0
 +S¦U¦Software\Microsoft\Windows\CurrentVersion\GameDVr¦CursorCaptureEnabled¦DWORD¦0
@@ -868,6 +857,8 @@ static class RyData {
 -T¦\Microsoft\Windows\GameInput\GameInput Rediscovery¦1
 -T¦\Microsoft\Windows\GameDVR\StartDVR¦1
 -D¦U¦Software\AMD\Cn¦EnableMetricsService
+#Mpo¦2¦1¦0¦R¦Janelas sem camadas de vídeo (MPO)¦Pode resolver piscadas e travadinhas em alguns PCs, principalmente com dois monitores. Sem esse problema, deixe desligado.¦Serviços do Windows
++S¦M¦SOFTWARE\Microsoft\Windows\Dwm¦OverlayTestMode¦DWORD¦5
 -D¦M¦SOFTWARE\Microsoft\Windows\Dwm¦OverlayTestMode
 #LockScreenNotifications¦2¦1¦0¦¦Tela de bloqueio sem avisos¦Ninguém lê suas notificações com o PC bloqueado.¦Avisos e relatórios
 +S¦U¦Software\Policies\Microsoft\Windows\CurrentVersion\PushNotifications¦NoToastApplicationNotificationOnLockScreen¦DWORD¦1
@@ -1019,13 +1010,11 @@ static class RyData {
 +S¦M¦SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity¦Enabled¦DWORD¦0
 +S¦M¦SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks¦Enabled¦DWORD¦0
 +S¦M¦SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\CredentialGuard¦Enabled¦DWORD¦0
-+S¦M¦SYSTEM\CurrentControlSet\Control\Lsa¦RunAsPPL¦DWORD¦0
 +C¦bcdedit.exe¦/set hypervisorlaunchtype off¦
 -S¦M¦SYSTEM\CurrentControlSet\Control\DeviceGuard¦EnableVirtualizationBasedSecurity¦DWORD¦1
 -S¦M¦SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity¦Enabled¦DWORD¦1
 -S¦M¦SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks¦Enabled¦DWORD¦1
 -S¦M¦SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\CredentialGuard¦Enabled¦DWORD¦1
--S¦M¦SYSTEM\CurrentControlSet\Control\Lsa¦RunAsPPL¦DWORD¦1
 -C¦bcdedit.exe¦/set hypervisorlaunchtype auto¦
 #TakeOwnership¦2¦3¦0¦E¦Assumir a posse de arquivos¦Acrescenta ao botão direito uma opção para liberar arquivos sem permissão. Não use em pastas do Windows.¦Explorador e botão direito
 +S¦C¦*\shell\runas¦¦SZ¦Take Ownership
@@ -1050,7 +1039,7 @@ static class RyData {
 +S¦C¦*\shell\CopyFilePath¦Icon¦SZ¦shell32.dll,134
 +S¦C¦*\shell\CopyFilePath\command¦¦SZ¦cmd.exe /c echo ""%1"" | clip
 -X¦C¦*\shell\CopyFilePath
-#NetworkThrottling¦3¦0¦1¦R¦Rede livre durante áudio e vídeo¦Tira o limite de pacotes que o Windows aplica enquanto toca som ou vídeo.¦Resposta da conexão
+#NetworkThrottling¦3¦0¦0¦R¦Rede livre durante áudio e vídeo¦Tira o limite de pacotes que o Windows aplica enquanto toca som ou vídeo.¦Resposta da conexão
 +S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile¦NetworkThrottlingIndex¦DWORD¦4294967295
 -S¦M¦SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile¦NetworkThrottlingIndex¦DWORD¦10
 #Nagle¦3¦1¦0¦R¦Enviar pacotes na hora¦O Windows não espera juntar dados antes de enviar (Nagle). Só ajuda em jogos que usam TCP. Os que usam UDP não mudam.¦Resposta da conexão

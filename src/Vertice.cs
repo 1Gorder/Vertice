@@ -34,7 +34,7 @@ using TextFieldParser=Microsoft.VisualBasic.FileIO.TextFieldParser;
 
 
 static class Build{
- public const string Version="2.6.0";
+ public const string Version="2.7.0";
 #if FINAL
  public const string Tag="25";
 #elif TOOLS
@@ -785,7 +785,7 @@ static class Setup{
   new Package("OP.GG","https://op.gg/desktop/pt/downloads"),
   new Package("Driver de vídeo NVIDIA","https://www.nvidia.com/pt-br/drivers/"),
   new Package("Driver de vídeo AMD","https://www.amd.com/en/support/download/drivers.html"),
-  new Package("AOC G-Menu","https://www.aoc.com/us/gaming/softwares")
+  new Package("Driver de vídeo Intel","https://www.intel.com/content/www/us/en/support/detect.html")
  };
  public static Package Find(string id)=>All.FirstOrDefault(x=>x.Key==id);
  public static InstallState Outcome(int code){
@@ -2255,6 +2255,8 @@ default:return "M2 12 L22 12";}}
   if(testing||string.IsNullOrEmpty(link)||!link.StartsWith("https://",StringComparison.Ordinal))return;
   try{Process.Start(new ProcessStartInfo(link){UseShellExecute=true});}catch{MessageBox.Show(this,"Não foi possível abrir o navegador.\n"+link,"Vértice");}
  }
+ // Drivers e programas de fabricante só aparecem para quem tem a peça.
+ static bool Suits(Package p)=>p.Key.Contains("ryzen-master")?Convert.ToString(Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","VendorIdentifier",""))=="AuthenticAMD":p.Key.Contains("nvidia.com")?SystemData.Maker("NVIDIA"):p.Key.Contains("www.amd.com")?SystemData.Maker("AMD"):!p.Key.Contains("www.intel.com")||SystemData.Maker("INTEL");
  void BrowseVC(){
   if(testing||runningSetup)return;
   var pick=new OpenFileDialog{Title="Escolha um vcredist da pasta Visual C++",Filter="Instalador do Visual C++|vcredist*.exe",CheckFileExists=true};
@@ -2299,7 +2301,7 @@ default:return "M2 12 L22 12";}}
   }
   int pos=0;
   foreach(var p in Setup.All.Where(a=>a.Local==local)){
-   if(p.Web&&(p.Key.Contains("nvidia.com")&&!SystemData.Maker("NVIDIA")||p.Key.Contains("www.amd.com")&&!SystemData.Maker("AMD"))){pos++;continue;}
+   if(p.Web&&!Suits(p)){pos++;continue;}
    if(pos++==0)Add(Txt(local?"Visual C++ v14  ·  x64 e x86":"Aplicativos",18,White,true),16);
    if(local&&pos==3)Add(Txt("Legados  ·  somente por compatibilidade",16,"E3B880",true),18);
    if(!local&&pos==Build.Wing+1)Add(Txt("Instalação assistida  ·  sites oficiais",16,White,true),18);
@@ -4531,10 +4533,15 @@ internal static class SystemStateDetector
 static class Ry {
  public sealed class Op{public char K;public string[] A;}
  public sealed class Item{
-  public string Tag,Title,Note,Group="";public int Page,Level;public bool Rec,Shell,Reboot;
+  public string Tag,Title,Note,Group="";public int Page,Level;public bool Picked,Shell,Reboot;
+  // Recomendado só quando combina com o PC de quem está usando.
+  public bool Rec=>Picked&&Why==null;public string Why=>Pc.Now?.Why(Tag);
+  // Ajustes sem ganho comprovado saem da lista. Quem já ligou ainda consegue desfazer.
+  public bool Retired=>Old.Contains(Tag);
   public readonly List<Op> On=new List<Op>(),Off=new List<Op>();
   public bool Update=>Tag.StartsWith("WU_",StringComparison.Ordinal);
  }
+ static readonly HashSet<string> Old=new HashSet<string>{"HPET","DynamicTick","Congestion","LargeSystemCache"};
  public struct State{
   public int Total,Good,Locked;public bool Saved,Absent;public bool? Hint;public string Missing;
   public bool Full=>Absent?false:Total>0?Good==Total:Hint??Saved;
@@ -4554,7 +4561,7 @@ static class Ry {
   foreach(var raw in text.Split('\n')){
    var line=raw.TrimEnd('\r');if(line.Length<2)continue;
    var a=line.Substring(1).Split('¦');
-   if(line[0]=='#')list.Add(new Item{Tag=a[0],Page=int.Parse(a[1],CultureInfo.InvariantCulture),Level=int.Parse(a[2],CultureInfo.InvariantCulture),Rec=a[3]=="1",Shell=a[4].Contains("E"),Reboot=a[4].Contains("R"),Title=a[5],Note=a[6],Group=a[7]});
+   if(line[0]=='#')list.Add(new Item{Tag=a[0],Page=int.Parse(a[1],CultureInfo.InvariantCulture),Level=int.Parse(a[2],CultureInfo.InvariantCulture),Picked=a[3]=="1",Shell=a[4].Contains("E"),Reboot=a[4].Contains("R"),Title=a[5],Note=a[6],Group=a[7]});
    else (line[0]=='+'?list[list.Count-1].On:list[list.Count-1].Off).Add(new Op{K=a[0][0],A=a.Skip(1).ToArray()});
   }
   return list.ToArray();
@@ -4914,12 +4921,12 @@ partial class Shell {
  static IEnumerable<Ry.Item> RyOf(int tabId)=>Ry.All.Where(x=>x.Page==tabId);
  async void RyLoad(){
   if(ryLoading)return;ryLoading=true;
-  try{string sid=Ry.Sid;ryState=await Task.Run(()=>Ry.All.ToDictionary(x=>x.Tag,x=>Ry.Read(x,sid)));}
+  try{string sid=Ry.Sid;ryState=await Task.Run(()=>{if(Pc.Now==null)try{Pc.Load();}catch{}return Ry.All.ToDictionary(x=>x.Tag,x=>Ry.Read(x,sid));});}
   catch{ryState=Ry.All.ToDictionary(x=>x.Tag,x=>new Ry.State());ryNote="Não foi possível ler os ajustes do Windows.";}
   finally{ryLoading=false;if(!closed&&(page=="Início"||page=="Otimizar"||page=="Privacidade"||page=="Recursos"||page=="Busca"||page=="Rede"&&dnsTab==3))Again();}
  }
- static readonly HashSet<string> GameExtra=new HashSet<string>("MouseHoverTime SysMain NDU Nagle ServiceTimeouts Hibernation ErrorReporting StickyKeys WindowsTransparency".Split(' '));
- static Ry.Item[] GameSystem()=>Ry.All.Where(x=>!x.Update&&x.Level!=2&&(x.Rec||GameExtra.Contains(x.Tag))).ToArray();
+ static readonly HashSet<string> GameExtra=new HashSet<string>("MouseHoverTime NDU ServiceTimeouts Hibernation ErrorReporting StickyKeys WindowsTransparency".Split(' '));
+ static Ry.Item[] GameSystem()=>Ry.All.Where(x=>!x.Update&&x.Level!=2&&x.Why==null&&(x.Rec||GameExtra.Contains(x.Tag))).ToArray();
  static int[] GameAccount()=>Engine.Section("Otimizar").Where(i=>Engine.Items[i].DefaultFor(2)).ToArray();
  static void SaveReport(bool on,Ry.Item[] items,List<Ry.Result> all,Dictionary<string,Ry.State> now){
   try{Plan.Save(Path.Combine(Setup.Root,"ajustes-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".txt"),"Vértice "+Build.Version+"   "+(on?"Aplicar":"Desfazer")+"\r\n"+string.Join("\r\n",items.Select(x=>{var r=all.FirstOrDefault(z=>z.Tag==x.Tag);return x.Tag+"   |   "+x.Title+"   |   "+now[x.Tag].Text+(r==null?"":"   |   feitos "+r.Good+", falhas "+r.Failed+", não se aplica "+r.Skipped+"   |   "+r.Message)+(now[x.Tag].Part?"   |   diferentes: "+now[x.Tag].Missing:"")+(now[x.Tag].Locked>0?"   |   protegidos contra leitura: "+now[x.Tag].Locked:"");})));}catch{}
@@ -5507,7 +5514,7 @@ sealed class GpuSense:IDisposable{
   }catch(DllNotFoundException){}catch(EntryPointNotFoundException){why="Driver de vídeo antigo.";}catch(BadImageFormatException){}
   // Drivers antigos da NVIDIA deixam a biblioteca em outra pasta. Carregada uma vez, o nome passa a valer.
   try{string side=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),@"NVIDIA Corporation\NVSMI\nvml.dll");if(!File.Exists(Path.Combine(Environment.SystemDirectory,Nv))&&File.Exists(side))LoadLibraryW(side);nv=nvmlInit_v2()==0;}catch(DllNotFoundException){}catch(EntryPointNotFoundException){}catch(BadImageFormatException){}
-  if(!amd&&!nv&&why=="")why="O driver da placa de vídeo não oferece leitura. Instale o driver da AMD ou da NVIDIA.";
+  if(!amd&&!nv&&why=="")why=SystemData.Gpus().Length>0&&SystemData.Gpus().All(x=>x.ToUpperInvariant().Contains("INTEL"))?"O Vértice ainda não lê a temperatura de vídeo Intel.":"O driver da placa de vídeo não oferece leitura. Instale ou atualize o driver do fabricante.";
  }
  // Cada entrada do PMLog traz "suportado" e "valor". Zero sem suporte nunca vira leitura.
  public static double Pick(int[] log,int id)=>log!=null&&1+id*2+1<log.Length&&log[1+id*2]!=0?log[1+id*2+1]:-1;
@@ -5889,7 +5896,7 @@ partial class Shell{
 
 // ---------- 2.5 • ajustes, início e hardware ----------
 partial class Shell{
- sealed class Opt{public string Key,Title,Note,Group,Icon="sliders-horizontal",Tag="",Color=Soft,Detail="";public bool On=>State==1||State==2&&Kept;public bool Kept;/* o Vértice já ligou */public int State;/* -2 sem efeito aqui, -1 não existe, 0 desligado, 1 ligado, 2 em parte */public bool CanOff,Good;public Ry.Item Sys;public int Mine=-1;}
+ sealed class Opt{public string Key,Title,Note,Group,Icon="sliders-horizontal",Tag="",Color=Soft,Detail="";public bool On=>State==1||State==2&&Kept;public bool Kept;/* o Vértice já ligou */public int State;/* -2 sem efeito aqui, -1 não existe, 0 desligado, 1 ligado, 2 em parte */public bool CanOff,Good,Shut;public Ry.Item Sys;public int Mine=-1;}
  readonly Dictionary<string,bool> flips=new Dictionary<string,bool>();string optFind="",optNote="";int optMode=-1;
  // Ajustes que o Windows recusou ou que não têm alvo neste PC. Valem até a próxima versão do Windows, que pode mudar isso.
  const string MemoKey=@"Software\Vertice",MemoName="SemEfeito";static Dictionary<string,string> noEffect;
@@ -5920,9 +5927,9 @@ partial class Shell{
  IEnumerable<Opt> Gather(string key){
   int id=PageId(key);
   foreach(var x in RyOf(id)){
-   string why=null;Ry.State s=default(Ry.State);ryState?.TryGetValue(x.Tag,out s);
+   string why=null;Ry.State s=default(Ry.State);ryState?.TryGetValue(x.Tag,out s);if(x.Retired&&!s.Saved)continue;string fit=x.Retired?"Aposentado: não mostrou ganho. Desligue para voltar ao padrão do Windows.":x.Why;
    string tag=x.Level==1?"Moderado":x.Level==2?"Cuidado":x.Level==3?"Visual":"";
-   yield return new Opt{Key="s"+x.Tag,Sys=x,Title=x.Title,Note=x.Note,Group=x.Group,Tag=tag,Color=RyColors[x.Level],Kept=s.Saved,State=s.Full?1:NoEffect.TryGetValue(x.Tag,out why)?-2:s.Absent?-1:s.Part?2:0,CanOff=true,Good=x.Rec&&!x.Update,Detail=why!=null&&!s.Full?why:s.Part?(s.Saved?"Ligado em parte: ":"")+s.Good+" de "+s.Total+" valores aplicados":""};
+   yield return new Opt{Key="s"+x.Tag,Sys=x,Title=x.Title,Note=x.Note,Group=x.Group,Tag=tag,Color=RyColors[x.Level],Kept=s.Saved,State=s.Full?1:NoEffect.TryGetValue(x.Tag,out why)?-2:s.Absent?-1:s.Part?2:0,CanOff=true,Good=x.Rec&&!x.Update,Detail=why!=null&&!s.Full?why:s.Part?(s.Saved?"Ligado em parte: ":"")+s.Good+" de "+s.Total+" valores aplicados":s.Full&&Pc.Now?.Locked(x.Tag)!=null?"Um anti-cheat instalado pode exigir essa proteção. Desligue este ajuste.":fit??"",Shut=Pc.Now?.Locked(x.Tag)!=null&&!s.Full&&!s.Part};
   }
   if(id>1)yield break;
   foreach(int i in Engine.Section(key).Where(i=>!Twins.Contains(i)).OrderBy(Priority)){
@@ -5948,7 +5955,7 @@ partial class Shell{
   if(key!="Rede"){
    var picks=Switches(new[]{"Seguro","Recomendado","Completo"},optMode,m=>{
     optMode=m;flips.Clear();
-    foreach(var o in list)if(o.State!=1&&(o.Sys!=null?!o.Sys.Update&&(m==0?o.Sys.Rec&&!o.Sys.Reboot:m==1?o.Sys.Rec:o.Sys.Level<=1):Engine.Items[o.Mine].DefaultFor(m)))flips[o.Key]=true;
+    foreach(var o in list)if(o.State!=1&&(o.Sys!=null?!o.Sys.Update&&(m==0?o.Sys.Rec&&!o.Sys.Reboot:m==1?o.Sys.Rec:o.Sys.Level<=1&&o.Sys.Why==null):Engine.Items[o.Mine].DefaultFor(m)))flips[o.Key]=true;
     if(flips.Count==0)optNote="Tudo desse perfil já está ligado nesta página.";else optNote="";Again();});
    picks.Margin=M(10);picks.ToolTip="Marca os ajustes de um perfil. Nada muda até você aplicar.";Attach(line,picks,1,0);
   }
@@ -5972,7 +5979,7 @@ partial class Shell{
     var f=new Flip(o.Title,false);Border row=null;
     Action paint=()=>{
      bool want;bool pending=flips.TryGetValue(o.Key,out want);bool value=pending?want:o.On;
-     f.Set(value,pending||o.State==2?"FFC07F":"43C6FF");f.IsEnabled=o.State!=1||o.CanOff;if(!f.IsEnabled)f.ToolTip="Já era assim antes do Vértice.";
+     f.Set(value,pending||o.State==2?"FFC07F":"43C6FF");f.IsEnabled=!o.Shut&&(o.State!=1||o.CanOff);if(!f.IsEnabled)f.ToolTip=o.Shut?o.Detail:"Já era assim antes do Vértice.";
      detail.Text=pending?(want?"Vai ligar quando você aplicar":"Vai voltar ao valor anterior"):o.Detail;detail.Foreground=B(pending?Amber:o.State==2?Amber:"8FA6C6");detail.Visibility=detail.Text==""?Visibility.Collapsed:Visibility.Visible;
      row.Background=pending?B("182338"):Brushes.Transparent;
     };
@@ -6120,7 +6127,7 @@ partial class Shell{
   h.GpuArea=new Area(Violet){MinHeight=40};var gpuBox=Box(Fill(h.Gpus,h.GpuArea),Card,18,12);var store=Box(Stack(Horizontal(Sym("hard-drive","E994DA",18),H("Discos")),h.Disks),Card,18,12);
   if(narrow){Add(Columns(cpu,gpuBox),0);Add(Columns(ram,store),12);}else Add(Columns(cpu,gpuBox,Stack(ram,Gap(store,12))),0);
   DrawDisks();PaintCpuAction();LiveHardware();
-  StressPanel();
+  PcPanel();StressPanel();
   Add(Box(Stack(H("Componentes"),Gap(Txt((snap.inventory??"Consultando…").Replace("\n\n","\n").Trim(),13.5,Soft),8)),Card,18,12),12);
  }
  void PaintCpuAction(){
@@ -6631,6 +6638,7 @@ SOFTWARE.
   foreach(var t in new[]{"TelemetryServices","NvidiaTelemetry"}){var z=Ry.Read(Ry.Find(t),Ry.Sid);Console.WriteLine("leitura de "+t+": "+z.Text+", protegidos "+z.Locked+(z.Missing==null?"":", diferentes: "+z.Missing)+(Ry.IsAdmin?" (como administrador)":""));}
   Console.WriteLine("DNS ao vivo: "+string.Join(", ",new[]{1,2,3,4}.Select(i=>NetChange.Names[i]+" "+MsT(DnsRace.Score(NetChange.Servers[i].Split(',')[0])))));
   processes=Proc.Read();svcList=new[]{new Svc{Id="Spooler",Name="Impressão",On=true,Mode=2},new Svc{Id="WinDefend",Name="Antivírus",On=true,Mode=2}};
+  Pc.Load();Console.WriteLine("hardware: notebook "+Pc.Now.Laptop+", HD "+Pc.Now.HardDisk+", sem ajuste indicado: "+string.Join(" ",Ry.All.Where(x=>x.Picked&&!x.Rec).Select(x=>x.Tag)));
   foreach(string k in pages.Concat(new[]{"Busca","Licenças","Licença AGPL"})){Go(k);if(body.Children.Count<2)throw new Exception(k);}Console.WriteLine((pages.Length+3)+" pages OK");
   foreach(string k in new[]{"Otimizar","Privacidade","Recursos"}){Go(k);var all=OptionsOf(k).ToArray();Console.WriteLine(k+": "+all.Count(x=>x.State==1)+" ligados, "+all.Count(x=>x.State==2)+" em parte, "+all.Count(x=>x.State==0)+" desligados, "+all.Count(x=>x.State<0)+" nao existem");foreach(var o in all.Where(x=>x.State==0).Take(3))flips[o.Key]=true;Again();if(all.Any(x=>x.State==0)&&fixedActions.Children.Count==0)throw new Exception("barra de aplicar");flips.Clear();}
   scene.Economy(true);Go("Início");if(scene.Available)throw new Exception("modo leve");scene.Economy(false);if(!scene.Light&&!scene.Available)throw new Exception("modo 3D");Console.WriteLine("modo leve OK");
@@ -6652,9 +6660,9 @@ SOFTWARE.
  }
  // Dados de exemplo só para conferir o desenho.
  public void Demo(){
-  snap=new Snapshot{subtitle="Ryzen 5 5600GT   ·   NVIDIA GeForce GTX 1660   ·   32 GB",apps=Enumerable.Range(1,86).Select(i=>new[]{"Brave","Discord","Steam","Spotify","7-Zip","VLC media player","OBS Studio"}[i%7]+(i>7?" "+i:"")).ToArray(),processes=new string[148],running=new string[92],stopped=new string[120],startup=new string[9],versions=new Dictionary<string,string>(),inventory="Processador\nAMD Ryzen 5 5600GT with Radeon Graphics\n\nPlaca de vídeo\nNVIDIA GeForce GTX 1660\n\nRAM utilizável pelo Windows\n31,9 GB",used=63,space="145 GB livres"};
+  snap=new Snapshot{subtitle="Core i5-13400F   ·   Radeon RX 7600   ·   16 GB",apps=Enumerable.Range(1,86).Select(i=>new[]{"Brave","Discord","Steam","Spotify","7-Zip","VLC media player","OBS Studio"}[i%7]+(i>7?" "+i:"")).ToArray(),processes=new string[148],running=new string[92],stopped=new string[120],startup=new string[9],versions=new Dictionary<string,string>(),inventory="Processador\nIntel Core i5-13400F\n\nPlaca de vídeo\nAMD Radeon RX 7600\n\nRAM utilizável pelo Windows\n31,9 GB",used=63,space="145 GB livres"};
   var r=new Random(4);double c=22,g=40;for(int i=0;i<60;i++){c=Math.Max(4,Math.Min(96,c+r.Next(-9,10)));g=Math.Max(4,Math.Min(99,g+r.Next(-12,13)));history.Add(new[]{c,43+i*.05,12,i>30&&i<44?60+r.Next(40):r.Next(6),13.7,31.9,r.Next(4),g});gpuPast.Add(g);}
-  gpuNow=new[]{new GpuSense.Card{Name="NVIDIA GeForce GTX 1660",Temp=61,Load=g,Fan=46,Clock=1830,Power=92,Used=3.4,Total=6}};cpuRead=54;cpuToken="demo";senseStarting=true;ryState=Ry.All.Select((x,i)=>new{x,i}).ToDictionary(z=>z.x.Tag,z=>new Ry.State{Total=1,Good=z.i%3==0?1:0,Saved=z.i%6==0});
+  gpuNow=new[]{new GpuSense.Card{Name="AMD Radeon RX 7600",Temp=61,Load=g,Fan=46,Clock=1830,Power=92,Used=3.4,Total=6}};cpuRead=54;cpuToken="demo";Pc.Now=new Pc{CpuMaker="GenuineIntel",Ram=15.8,Sticks=2,RamNow=2133,RamRated=3200,Riot=true,Tpm2=true,SecureBoot=true,Vbs=true,Hvci=false,Iommu=true,Panels=new[]{new Pc.Panel{Name="Monitor",Width=1920,Height=1080,Now=60,Best=165}}};senseStarting=true;ryState=Ry.All.Select((x,i)=>new{x,i}).ToDictionary(z=>z.x.Tag,z=>new Ry.State{Total=1,Good=z.i%3==0?1:0,Saved=z.i%6==0});
   disks=new[]{new DiskSense.Disk{Id="0",Name="Kingston NV2 400GB",Kind="SSD NVMe",Size=400,Health=0,Temp=46},new DiskSense.Disk{Id="1",Name="Seagate Barracuda ST2000",Kind="HD",Size=2000,Health=0,Temp=34}};
   processes=new[]{"brave","discord","steam","explorer","dwm","svchost","RiotClientServices","Spotify"}.SelectMany((n,i)=>Enumerable.Range(0,1+i%4).Select(k=>new Proc{Id=1000+i*10+k,Name=n,Mem=(long)(1200-i*130+k*40)*1048576,Cpu=Math.Max(.1,26-i*6)/(k+1)})).ToList();sampled="14:32:10";
   svcList=new[]{new Svc{Id="Spooler",Name="Spooler de Impressão",On=true,Mode=2},new Svc{Id="WSearch",Name="Windows Search",On=true,Mode=12},new Svc{Id="MapsBroker",Name="Gerenciador de Mapas Baixados",Mode=3},new Svc{Id="Fax",Name="Fax",Mode=4},new Svc{Id="WinDefend",Name="Serviço do Microsoft Defender Antivírus",On=true,Mode=2}};
@@ -6667,6 +6675,136 @@ SOFTWARE.
  public void DemoFind(string q){finder.Text=q;}
  public void DemoSpeed(string url){speed=new SpeedRun(new Uri(url));var t=Task.Run(()=>speed.Run());long d=0,u=0;var w=Stopwatch.StartNew();double last=0;while(!t.Wait(150)){double now=w.Elapsed.TotalSeconds,dt=now-last;last=now;long nd=speed.MovedDown,nu=speed.MovedUp;if(nd>d)Flow25(flowDown,(nd-d)*8/1e6/dt);if(nu>u)Flow25(flowUp,(nu-u)*8/1e6/dt);d=nd;u=nu;}Console.WriteLine(speed.Problem+speed.Note);}
 #endif
+}
+
+// ---------- 2.7 • o PC de quem está usando ----------
+// Tudo que depende de hardware passa por aqui. Nenhuma regra conhece um modelo específico: só tipo, fabricante e capacidade.
+sealed class Pc{
+ public enum Mark{Ok,Look,Unknown}
+ public sealed class Tip{public Mark Mark;public string Title="",Text="",Icon="info";public Action<Shell> Fix;public string FixName="";}
+ public sealed class Panel{public string Device="",Name="";public int Width,Height,Now,Best;}
+ public string CpuMaker="";public bool Laptop,HardDisk,Touch,Riot,Faceit,Soldered;public double Ram=-1;public int Sticks,RamNow,RamRated,Build;
+ public string[] Gpus=new string[0];public Panel[] Panels=new Panel[0];
+ // nulo = o Windows não respondeu
+ public bool? Tpm2,SecureBoot,Vbs,Hvci,Iommu;
+ public static Pc Now;
+ public static Pc Load(){return Now=Read();}
+ static int Int(object o){int v;return int.TryParse(Convert.ToString(o),out v)?v:0;}
+ static void Try(Action a){try{a();}catch{}}
+ static object Reg(string path,string name){try{return Registry.GetValue(@"HKEY_LOCAL_MACHINE\"+path,name,null);}catch{return null;}}
+ static bool Service(string id){try{using(var k=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\"+id))return k!=null;}catch{return false;}}
+ static readonly int[] Portable={8,9,10,11,14,30,31,32};
+ public static Pc Read(){
+  var p=new Pc{Gpus=SystemData.Gpus(),Ram=SystemData.Ram()[1],Riot=Service("vgc")||Service("vgk"),Faceit=Service("FACEIT")||Service("FACEITService"),Build=Int(Reg(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber"))};
+  p.CpuMaker=Convert.ToString(Reg(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0","VendorIdentifier"));
+  Try(()=>Health.Query(@"root\cimv2","SELECT PCSystemType FROM Win32_ComputerSystem",x=>{if(Int(x["PCSystemType"])==2)p.Laptop=true;}));
+  Try(()=>Health.Query(@"root\cimv2","SELECT ChassisTypes FROM Win32_SystemEnclosure",x=>{var t=x["ChassisTypes"] as Array;if(t!=null)foreach(var c in t)if(Portable.Contains(Int(c)))p.Laptop=true;}));
+  Try(()=>Health.Query(@"root\cimv2","SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType FROM Win32_PhysicalMemory",x=>{
+   p.Sticks++;int type=Int(x["SMBIOSMemoryType"]),rated=Int(x["Speed"]),now=Int(x["ConfiguredClockSpeed"]);if(type==27||type==28||type==29||type==30||type==35)p.Soldered=true;
+   if(rated>0)p.RamRated=p.RamRated==0?rated:Math.Min(p.RamRated,rated);if(now>0)p.RamNow=p.RamNow==0?now:Math.Min(p.RamNow,now);}));
+  Try(()=>p.HardDisk=DiskSense.Read().Any(d=>d.Kind=="HD"));
+  Try(()=>p.Touch=(GetSystemMetrics(94)&0x80)!=0);
+  Try(()=>p.Panels=Screens());
+  Try(()=>{var v=Reg(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State","UEFISecureBootEnabled");if(v!=null)p.SecureBoot=Int(v)==1;});
+  Try(()=>{var t=new TpmInfo();uint r=Tbsi_GetDeviceInfo((uint)Marshal.SizeOf(typeof(TpmInfo)),out t);if(r==0)p.Tpm2=t.version==2;else if(r==0x8028400F)p.Tpm2=false;});
+  Try(()=>Health.Query(@"root\Microsoft\Windows\DeviceGuard","SELECT * FROM Win32_DeviceGuard",x=>{
+   p.Vbs=Int(x["VirtualizationBasedSecurityStatus"])==2;p.Hvci=Has(x["SecurityServicesRunning"],2);p.Iommu=Has(x["AvailableSecurityProperties"],3);}));
+  return p;
+ }
+ static bool Has(object list,int value){var a=list as Array;if(a==null)return false;foreach(var x in a)if(Int(x)==value)return true;return false;}
+ [StructLayout(LayoutKind.Sequential)]struct TpmInfo{public uint structVersion,version,interfaceType,revision;}
+ [DllImport("tbs.dll")]static extern uint Tbsi_GetDeviceInfo(uint size,out TpmInfo info);
+ [DllImport("user32.dll")]static extern int GetSystemMetrics(int i);
+
+ // ----- monitores -----
+ [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]struct Adapter{public int size;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=32)]public string name;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]public string text;public int flags;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]public string id;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]public string key;}
+ [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]struct Mode{
+  [MarshalAs(UnmanagedType.ByValTStr,SizeConst=32)]public string device;public ushort spec,driver,size,extra;public uint fields;public int x,y;public uint orientation,fixedOutput;public short color,duplex,yres,tt,collate;
+  [MarshalAs(UnmanagedType.ByValTStr,SizeConst=32)]public string form;public ushort logPixels;public uint bits,width,height,flags,hertz,icm,intent,media,dither,r1,r2,panW,panH;}
+ [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="EnumDisplayDevicesW")]static extern bool EnumDisplayDevices(string device,uint i,ref Adapter a,uint flags);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="EnumDisplaySettingsW")]static extern bool EnumDisplaySettings(string device,int i,ref Mode m);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="ChangeDisplaySettingsExW")]static extern int ChangeDisplay(string device,ref Mode m,IntPtr w,uint flags,IntPtr p);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="ChangeDisplaySettingsExW")]static extern int ResetDisplay(string device,IntPtr m,IntPtr w,uint flags,IntPtr p);
+ static Mode Blank(){return new Mode{size=(ushort)Marshal.SizeOf(typeof(Mode))};}
+ static Panel[] Screens(){
+  var list=new List<Panel>();
+  for(uint i=0;i<16;i++){
+   var a=new Adapter();a.size=Marshal.SizeOf(typeof(Adapter));if(!EnumDisplayDevices(null,i,ref a,0))break;if((a.flags&1)==0)continue;
+   var now=Blank();if(!EnumDisplaySettings(a.name,-1,ref now))continue;var s=new Panel{Device=a.name,Width=(int)now.width,Height=(int)now.height,Now=(int)now.hertz,Best=(int)now.hertz};
+   var m=new Adapter();m.size=Marshal.SizeOf(typeof(Adapter));if(EnumDisplayDevices(a.name,0,ref m,0))s.Name=m.text;
+   for(int k=0;k<5000;k++){var x=Blank();if(!EnumDisplaySettings(a.name,k,ref x))break;if(x.width==now.width&&x.height==now.height&&x.bits==now.bits&&(x.flags&2)==0&&x.hertz>s.Best)s.Best=(int)x.hertz;}
+   list.Add(s);
+  }
+  return list.ToArray();
+ }
+ // Muda só para esta sessão. Sem confirmação, ResetDisplay volta ao que estava gravado, mesmo se o Vértice fechar.
+ public static bool SetHertz(Panel p,int hertz,bool keep){var m=Blank();if(!EnumDisplaySettings(p.Device,-1,ref m))return false;m.hertz=(uint)hertz;m.fields=0x400000|0x80000|0x100000;if(ChangeDisplay(p.Device,ref m,IntPtr.Zero,2,IntPtr.Zero)!=0)return false;return ChangeDisplay(p.Device,ref m,IntPtr.Zero,keep?1u:0u,IntPtr.Zero)==0;}
+ public static void UndoHertz(Panel p){ResetDisplay(p.Device,IntPtr.Zero,IntPtr.Zero,0,IntPtr.Zero);}
+
+ // ----- regras -----
+ public bool Amd=>CpuMaker=="AuthenticAMD";
+ // Por que este ajuste não combina com este PC. Nulo quando combina.
+ public string Why(string tag){
+  switch(tag){
+   case "PowerThrottling":case "UsbPowerSaving":case "GpuDriverTweaks":return Laptop?"Não indicado em notebook: gasta mais bateria e esquenta.":null;
+   case "Hibernation":return Laptop?"Não indicado em notebook: a hibernação protege seu trabalho quando a bateria acaba.":null;
+   case "SysMain":case "Prefetch":return HardDisk?"Não indicado com HD: os programas podem abrir mais devagar.":null;
+   case "WindowsInk":case "SpellingAndTypingFeatures":return Touch?"Não indicado com tela de toque ou caneta.":null;
+   case "VBS":return Locked(tag);
+  }
+  return null;
+ }
+ public string Locked(string tag)=>tag!="VBS"||!Riot&&!Faceit?null:"Bloqueado: "+(Riot&&Faceit?"os anti-cheats da Riot e da FACEIT estão instalados e podem":Riot?"o anti-cheat da Riot está instalado e pode":"o anti-cheat da FACEIT está instalado e pode")+" exigir essa proteção.";
+ static string Gb(double v)=>Math.Round(v)+" GB";
+ public Tip[] Tips(){
+  var t=new List<Tip>();
+  foreach(var s in Panels){
+   string name=string.IsNullOrEmpty(s.Name)||s.Name.StartsWith("Generic")||s.Name.Contains("PnP")?"Monitor":s.Name;
+   if(s.Now<=1)continue;
+   if(s.Best>s.Now+2){var x=s;t.Add(new Tip{Mark=Mark.Look,Icon="panels-top-left",Title=name+" em "+s.Now+" Hz",Text="Ele aceita até "+s.Best+" Hz nesta resolução. A imagem fica mais fluida.",FixName="Usar "+s.Best+" Hz",Fix=w=>w.TryHertz(x)});}
+   else t.Add(new Tip{Icon="panels-top-left",Title=name+" em "+s.Now+" Hz",Text="Já está no máximo que o Windows oferece em "+s.Width+" × "+s.Height+"."});
+  }
+  if(Sticks>0){
+   string size=Ram>0?Gb(Math.Ceiling(Ram)):"Memória";bool slow=RamNow>0&&RamRated>RamNow*1.05,one=Sticks==1&&!Soldered;
+   if(slow)t.Add(new Tip{Mark=Mark.Look,Icon="memory-stick",Title=size+" a "+RamNow+" MT/s",Text="O módulo informa até "+RamRated+" MT/s. Veja na BIOS se o perfil "+(Amd?"EXPO ou XMP":"XMP")+" está ligado e se o processador aceita. O Vértice não mexe na BIOS."});
+   if(one)t.Add(new Tip{Mark=Mark.Look,Icon="memory-stick",Title="Um módulo de memória",Text="Dois módulos iguais costumam dar mais desempenho em jogos, principalmente com vídeo integrado."});
+   if(!slow&&!one)t.Add(new Tip{Icon="memory-stick",Title=size+(RamNow>0?" a "+RamNow+" MT/s":""),Text=(Soldered?"Memória soldada na placa.":Sticks+" módulos.")+" Nenhum sinal de configuração errada."});
+  }
+  if(Ram>0&&Ram<7.5)t.Add(new Tip{Mark=Mark.Look,Icon="memory-stick",Title="Pouca memória",Text="Com "+Gb(Ram)+", jogos e navegador abertos juntos podem travar. Aumentar a memória ajuda mais que qualquer ajuste."});
+  return t.ToArray();
+ }
+ static Tip Gate(string title,bool? on,string yes,string no)=>new Tip{Icon="shield-check",Title=title,Mark=on==null?Mark.Unknown:on.Value?Mark.Ok:Mark.Look,Text=on==null?"O Windows não respondeu. Abra o Vértice como administrador e leia de novo.":on.Value?yes:no};
+ public Tip[] Gates()=>new[]{
+  Gate("TPM 2.0",Tpm2,"Ativo.","Não encontrado. Na BIOS, procure "+(Amd?"fTPM":CpuMaker=="GenuineIntel"?"Intel PTT":"TPM")+"."),
+  Gate("Inicialização segura",SecureBoot,"Ativa.","Desligada na BIOS. Antes de ligar, confirme que o Windows usa UEFI."),
+  Gate("IOMMU",Iommu,"Disponível.","Não detectado. Na BIOS, procure "+(Amd?"IOMMU":CpuMaker=="GenuineIntel"?"VT-d":"IOMMU ou VT-d")+"."),
+  Gate("Segurança por virtualização (VBS)",Vbs,"Em execução.","Parada."),
+  Gate("Integridade da memória (HVCI)",Hvci,"Em execução.","Parada. Fica em Segurança do Windows > Isolamento do núcleo.")};
+}
+partial class Shell{
+ // Troca a taxa do monitor e volta sozinho em 15 segundos se ninguém confirmar.
+ internal void TryHertz(Pc.Panel p){
+  if(testing||Blocked24())return;if(!Pc.SetHertz(p,p.Best,false)){Notice("Monitor","O Windows recusou "+p.Best+" Hz. Nada mudou.");return;}
+  int left=15;var text=Txt("",15,White,true);var w=new Window{Title="Vértice",Width=430,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterScreen,Background=B("0D1626"),Topmost=true,ShowInTaskbar=false,FontFamily=FontFamily};if(IsVisible)w.Owner=this;
+  bool keep=false;Action show=()=>text.Text="A imagem está boa em "+p.Best+" Hz?\nVolta sozinho em "+left+" s.";show();
+  var clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};clock.Tick+=(s,e)=>{if(--left<=0)w.Close();else show();};
+  w.Content=new Border{Padding=M(24,22,24,22),Child=Stack(text,Gap(Horizontal(Pill("check","Manter",()=>{keep=true;w.Close();},true),Gap(Pill("x","Voltar",()=>w.Close()),0,0,0,9)),18))};
+  clock.Start();try{w.ShowDialog();}finally{clock.Stop();if(!keep||!Pc.SetHertz(p,p.Best,true))Pc.UndoHertz(p);}
+  PcReload();
+ }
+ bool pcBusy;
+ async void PcReload(){if(testing||pcBusy)return;pcBusy=true;try{await Task.Run(()=>Pc.Load());}catch{}finally{pcBusy=false;}if(!closed&&page=="Hardware")Again();}
+ FrameworkElement TipRow(Pc.Tip t){
+  string color=t.Mark==Pc.Mark.Ok?Mint:t.Mark==Pc.Mark.Look?Amber:Soft;var left=new DockPanel();var i=Sym(t.Icon,color,18);i.Margin=M(0,2,12);i.VerticalAlignment=VerticalAlignment.Top;left.Children.Add(i);left.Children.Add(Stack(Txt(t.Title,14.5,White,true),Gap(Txt(t.Text,13,Soft),2)));
+  return new Border{Padding=M(16,11,14,11),Child=Row(left,t.Fix!=null?(UIElement)Pill("check",t.FixName,()=>t.Fix(this)):Chip(t.Mark==Pc.Mark.Ok?"Certo":t.Mark==Pc.Mark.Look?"Ver":"Sem leitura",color))};
+ }
+ void PcPanel(){
+  var p=Pc.Now;if(p==null){Add(Box(Txt("Lendo a configuração deste PC…",14,Soft)),12);PcReload();return;}
+  void Card(string title,string note,Pc.Tip[] tips,UIElement side){if(tips.Length==0)return;var s=new StackPanel();s.Children.Add(new Border{Padding=M(16,14,14,10),Child=side==null?(UIElement)Stack(H(title),Gap(Cap(note),3)):Row(Stack(H(title),Gap(Cap(note),3)),side)});foreach(var x in tips){s.Children.Add(Separator());s.Children.Add(TipRow(x));}Add(Box(s,Shell.Card,0,12),12);}
+  Card("Configuração deste PC","O que costuma render mais que um ajuste do Windows.",p.Tips(),Light("Ler de novo",()=>{Pc.Now=null;Again();}));
+  string has=p.Riot&&p.Faceit?"Riot e FACEIT instalados. ":p.Riot?"Anti-cheat da Riot instalado. ":p.Faceit?"FACEIT instalado. ":"";
+  Card("Pronto para anti-cheat",has+"O Vanguard sob demanda pede os cinco e o Windows 11 25H2. A FACEIT pede TPM, inicialização segura, IOMMU e VBS, aos poucos.",p.Gates(),null);
+ }
 }
 
 // ---------- 2.6 • atualização pelo GitHub ----------
