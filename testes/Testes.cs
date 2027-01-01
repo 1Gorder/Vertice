@@ -11,6 +11,26 @@ class Checks {
   Assert(GpuProbe.Peak(new string[0],new double[0])==-1);
  }
  static bool Refuses(Action act){try{act();return false;}catch(InvalidDataException){return true;}}
+ // O mesmo programa em PCs diferentes: cada um recebe só o que combina com ele.
+ static void Hardware27(){
+  var keep=Pc.Now;
+  try{
+   Func<Pc,string[]> picks=p=>{Pc.Now=p;return Ry.All.Where(x=>x.Rec).Select(x=>x.Tag).ToArray();};
+   var desk=picks(new Pc{CpuMaker="GenuineIntel",Sticks=2});var note=picks(new Pc{CpuMaker="AuthenticAMD",Laptop=true,Sticks=2});
+   Assert(desk.Contains("PowerThrottling")&&desk.Contains("UsbPowerSaving")&&!note.Contains("PowerThrottling")&&!note.Contains("UsbPowerSaving")&&desk.Length>note.Length);
+   foreach(string t in new[]{"HPET","DynamicTick","Congestion","LargeSystemCache"})Assert(Ry.Find(t).Retired&&!desk.Contains(t)&&Ry.Find(t).Off.Count>0);
+   Pc.Now=new Pc();Assert(Ry.Find("SysMain").Why==null&&Ry.Find("VBS").Why==null&&Ry.Find("Hibernation").Why==null);
+   Pc.Now=new Pc{HardDisk=true,Riot=true,Laptop=true,Touch=true};Assert(Ry.Find("SysMain").Why!=null&&Pc.Now.Locked("VBS").Contains("Riot")&&Ry.Find("Hibernation").Why!=null&&Ry.Find("WindowsInk").Why!=null);
+   Pc.Now=new Pc{Faceit=true};Assert(Pc.Now.Locked("VBS").Contains("FACEIT")&&Pc.Now.Locked("SysMain")==null);
+   Assert(Ry.Find("VBS").On.All(o=>!string.Join(" ",o.A).Contains("RunAsPPL"))&&Ry.Find("GameBar").On.All(o=>!string.Join(" ",o.A).Contains("OverlayTestMode"))&&Ry.Find("Mpo").On.Count==1);
+   var slow=new Pc{CpuMaker="GenuineIntel",Ram=15.8,Sticks=1,RamNow=2133,RamRated=3200,Panels=new[]{new Pc.Panel{Name="X",Width=1920,Height=1080,Now=60,Best=165}}}.Tips();
+   Assert(slow.Count(x=>x.Mark==Pc.Mark.Look)==3&&slow.Any(x=>x.Title.Contains("60 Hz")&&x.FixName.Contains("165")&&x.Fix!=null)&&slow.Any(x=>x.Text.Contains("XMP")&&!x.Text.Contains("EXPO")));
+   var good=new Pc{CpuMaker="AuthenticAMD",Ram=31.9,Sticks=2,RamNow=6000,RamRated=6000,Panels=new[]{new Pc.Panel{Name="X",Now=144,Best=144}}}.Tips();Assert(good.Length==2&&good.All(x=>x.Mark==Pc.Mark.Ok&&x.Fix==null));
+   Assert(new Pc{Ram=15.5,Sticks=1,Soldered=true}.Tips().All(x=>x.Mark==Pc.Mark.Ok)&&new Pc().Tips().Length==0);
+   Assert(new Pc().Gates().All(x=>x.Mark==Pc.Mark.Unknown)&&new Pc{CpuMaker="AuthenticAMD",Tpm2=false,Iommu=false}.Gates().Count(x=>x.Text.Contains("fTPM")||x.Text.Contains("procure IOMMU"))==2&&new Pc{CpuMaker="GenuineIntel",Iommu=false}.Gates()[2].Text.Contains("VT-d"));
+  }finally{Pc.Now=keep;}
+  var real=Pc.Read();Console.WriteLine("2.7 • hardware OK   ·   notebook "+real.Laptop+", HD "+real.HardDisk+", memória "+real.Sticks+"x "+real.RamNow+"/"+real.RamRated+", monitores "+string.Join(" ",real.Panels.Select(x=>x.Now+"/"+x.Best))+", TPM2 "+real.Tpm2+", SB "+real.SecureBoot+", VBS "+real.Vbs+", HVCI "+real.Hvci+", IOMMU "+real.Iommu+", Riot "+real.Riot+", FACEIT "+real.Faceit);
+ }
  static void Update26(){
   string hash=new string('a',64),url="https://github.com/"+Updater.Repo+"/releases/download/v9.1.0/Vertice.exe";
   Func<string,string,string,string,string> feed=(tag,name,digest,link)=>"{\"url\":\"x\",\"tag_name\":\""+tag+"\",\"name\":\"Vértice 9.1.0\",\"assets\":[{\"url\":\"y\",\"name\":\""+name+"\",\"uploader\":{\"login\":\"z\",\"id\":7},\"size\":3000000,\"digest\":"+digest+",\"browser_download_url\":\""+link+"\"}],\"body\":\"texto \\\"tag_name\\\":\\\"v99.0.0\\\"\"}";
@@ -64,7 +84,7 @@ class Checks {
   Assert(e.TurnOn(id)&&now==0&&keep==1&&e.TurnOn(id)&&e.TurnOff(id)&&now==1&&keep==-3&&stored==1);now=-1;keep=1;Assert(e.TurnOn(id)&&now==0&&keep==-1&&stored==2&&e.TurnOff(id)&&now==-1);now=0;keep=-3;Assert(e.TurnOff(id)&&now==-1);
   Assert(Ry.Touches(@"Control Panel\Mouse","MouseSpeed")&&!Ry.Touches(@"Software\Nada","X"));
   // Textos próprios: completos, sem repetição e sempre com grupo conhecido.
-  Assert(Ry.All.Length==126&&Ry.All.All(x=>x.Title.Length>2&&x.Title.Length<46&&x.Note.Length>15&&x.Group!="")&&Ry.All.Select(x=>x.Title).Distinct().Count()==126);
+  Assert(Ry.All.Length==127&&Ry.All.All(x=>x.Title.Length>2&&x.Title.Length<46&&x.Note.Length>15&&x.Group!="")&&Ry.All.Select(x=>x.Title).Distinct().Count()==127);
   Assert(Ry.Policies.Length==187&&Ry.Policies.All(x=>x.Title!=""&&x.Group!="")&&Ry.Policies.Select(x=>x.Group+x.Title).Distinct().Count()==187);
   // Chaves que só o administrador lê não podem deixar um ajuste aplicado como incompleto.
   var tele=Ry.Find("TelemetryServices");var look=Ry.Look;
@@ -77,7 +97,7 @@ class Checks {
    Ry.Look=p=>guarded(p)?1:wanted(p);var differ=Ry.Read(only,Ry.Sid);Assert(differ.Part&&!differ.Full&&differ.Good==all.Total-3&&differ.Missing.Contains("Diagtrack-Listener"));
    Ry.Look=p=>{throw new System.Security.SecurityException();};Assert(!Ry.Read(only,Ry.Sid).Absent);
   }finally{Ry.Look=look;}
-  Update26();
+  Update26();Hardware27();
   Console.WriteLine("2.5 • internet, DNS, estabilidade, sensores e chaves OK");
  }
  // Servidor local mínimo: confere o motor inteiro, com limite de pedidos e arquivo recusado, sem usar a internet.
@@ -337,7 +357,7 @@ class Checks {
   int calls=0;var plan=Plan.Create(Setup.All.Where(x=>x.Local));plan.Run(j=>++calls%2==0?3010:0,()=>false,()=>{});
   Assert(calls==12&&Resume23.Can(Plan.Decode(plan.Encode())));
   calls=0;plan=Plan.Create(Setup.All.Where(x=>x.Local));plan.Run(j=>{calls++;return 1641;},()=>false,()=>{});Assert(calls==1);
-  Assert(Ry.All.Length==126&&Ry.All.Select(x=>x.Tag).Distinct().Count()==126);
+  Assert(Ry.All.Length==127&&Ry.All.Select(x=>x.Tag).Distinct().Count()==127);
   foreach(var x in Ry.All){
    Assert(x.On.Count>0&&x.Title!=""&&x.Note!=""&&x.Level>=0&&x.Level<4&&!(x.Rec&&x.Level>0));
    foreach(var o in x.On.Concat(x.Off))Assert("SDXVTCP".IndexOf(o.K)>=0&&!string.Join(" ",o.A).Contains("vssadmin"));
@@ -346,7 +366,7 @@ class Checks {
   Assert(Ry.Policies.Length==187&&Ry.Policies.All(p=>p.Path.StartsWith("SOFTWARE\\Policies\\",StringComparison.OrdinalIgnoreCase)));
   foreach(var id in new[]{"WinDefend","RpcSs","mpssvc","","a & b","..\\x",null})Assert(!Ry.CanService(id));
   Assert(Ry.Order("on",new string('a',32),new[]{"Nagle"}).Split(' ').Length==5);
-  Console.WriteLine("2.4 • fila contínua, Visual C++ 2005/2010, 126 ajustes lidos e políticas OK");
+  Console.WriteLine("2.4 • fila contínua, Visual C++ 2005/2010, 127 ajustes lidos e políticas OK");
   Console.WriteLine("Ajustes já ativos neste PC: "+Ry.All.Count(x=>Ry.Read(x,Ry.Sid).Full)+" de "+Ry.All.Length);
  }
  [STAThread] static void Main(){
