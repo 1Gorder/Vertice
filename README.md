@@ -12,6 +12,7 @@ Na primeira vez, o Windows pode mostrar "O Windows protegeu o computador", porqu
 
 ## O que ele faz
 
+- **Se adapta ao PC:** identifica processador, vídeo, memória, discos, monitor e notebook, e só recomenda o que combina com a máquina.
 - **Ajustes do Windows** para desempenho, privacidade e aparência. Os valores anteriores ficam guardados e dá para desligar cada um.
 - **Teste de internet** com download, upload, latência, variação e perda, no mesmo método do site da Cloudflare.
 - **Estabilidade e DNS:** mostra se a queda vem da sua casa ou da operadora e compara servidores.
