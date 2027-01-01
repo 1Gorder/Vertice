@@ -12,6 +12,8 @@ $principal=[IO.File]::ReadAllText((Join-Path $raiz 'src/Vertice.cs'))
 if($principal -notmatch 'const string Version="(\d+\.\d+\.\d+)"'){throw 'Versão não encontrada em src/Vertice.cs'}
 $versao=$Matches[1]
 Write-Output "Vértice $versao"
+$novidades=[IO.File]::ReadAllText((Join-Path $raiz 'NOVIDADES.md'))
+if($novidades -notmatch "(?m)^## $([regex]::Escape($versao))\s*$"){throw "Falta a seção ## $versao em NOVIDADES.md"}
 
 $temp=Join-Path ([IO.Path]::GetTempPath()) ('Vertice-Build-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path (Join-Path $temp 'work/final'),(Join-Path $temp 'outputs') | Out-Null
@@ -30,6 +32,8 @@ function Build-Vertice([string]$etapa){
  $tipo=if($etapa -eq 'app'){'WindowsApplication'}else{'ConsoleApplication'}
  $opts=[Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::$tipo).WithOptimizationLevel('Release').WithPlatform('X64')
  if($etapa -ne 'app'){$opts=$opts.WithMainTypeName($(if($etapa -eq 'check'){'Checks'}else{'Entry'}))}
+ # As novidades do programa e as do GitHub saem do mesmo arquivo.
+ $trees=@($trees)+[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText('static class NewsText{public const string Value=@"'+$novidades.Replace('"','""')+'";}')
  $c=[Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Vertice',[Microsoft.CodeAnalysis.SyntaxTree[]]$trees,[Microsoft.CodeAnalysis.MetadataReference[]]$refs,$opts)
  $alvo=Join-Path $temp $(if($etapa -eq 'app'){'outputs\Vertice.exe'}else{"work\$etapa.exe"})
  $dest=[IO.File]::Create($alvo);$ico=$null
