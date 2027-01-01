@@ -31,6 +31,14 @@ class Checks {
   }finally{Pc.Now=keep;}
   var real=Pc.Read();Console.WriteLine("2.7 • hardware OK   ·   notebook "+real.Laptop+", HD "+real.HardDisk+", memória "+real.Sticks+"x "+real.RamNow+"/"+real.RamRated+", monitores "+string.Join(" ",real.Panels.Select(x=>x.Now+"/"+x.Best))+", TPM2 "+real.Tpm2+", SB "+real.SecureBoot+", VBS "+real.Vbs+", HVCI "+real.Hvci+", IOMMU "+real.Iommu+", Riot "+real.Riot+", FACEIT "+real.Faceit);
  }
+ static void News27(){
+  var v=News.Parse("# Novidades\r\n\r\n## 2.6.0\r\n\r\n- **Um.** dois `x`\r\n## 2.10.0\n- **Tela**, em Hardware: avisa algo.\n- **Pronto:** mostra.\n- sem título\n## lixo\n- **perdido.**\n## 2.5.0\n");
+  Assert(v.Length==2&&v[0].Number==new Version(2,10,0)&&v[1].Number==new Version(2,6,0)&&v[1].Notes[0].Title=="Um"&&v[1].Notes[0].Text=="Dois x");
+  Assert(v[0].Notes[0].Title=="Tela, em Hardware"&&v[0].Notes[0].Text=="Avisa algo."&&v[0].Notes[1].Title=="Pronto"&&v[0].Notes[1].Text=="Mostra."&&v[0].Notes[2].Title==""&&v[0].Notes[2].Text=="Sem título");
+  Assert(News.Parse(null).Length==0&&News.All.Length>1&&News.All[0].Number==Updater.Current&&News.All.All(x=>x.Notes.All(n=>!(n.Title+n.Text).Contains("*"))));
+  var a=new Version(2,6,0);var b=new Version(2,7,0);Assert(News.Due(a,b,true)&&News.Due(a,b,false)&&!News.Due(b,b,true)&&!News.Due(b,a,true)&&News.Due(null,b,true)&&!News.Due(null,b,false));
+  Console.WriteLine("2.7 • novidades OK");
+ }
  static void Update26(){
   string hash=new string('a',64),url="https://github.com/"+Updater.Repo+"/releases/download/v9.1.0/Vertice.exe";
   Func<string,string,string,string,string> feed=(tag,name,digest,link)=>"{\"url\":\"x\",\"tag_name\":\""+tag+"\",\"name\":\"Vértice 9.1.0\",\"assets\":[{\"url\":\"y\",\"name\":\""+name+"\",\"uploader\":{\"login\":\"z\",\"id\":7},\"size\":3000000,\"digest\":"+digest+",\"browser_download_url\":\""+link+"\"}],\"body\":\"texto \\\"tag_name\\\":\\\"v99.0.0\\\"\"}";
@@ -97,7 +105,7 @@ class Checks {
    Ry.Look=p=>guarded(p)?1:wanted(p);var differ=Ry.Read(only,Ry.Sid);Assert(differ.Part&&!differ.Full&&differ.Good==all.Total-3&&differ.Missing.Contains("Diagtrack-Listener"));
    Ry.Look=p=>{throw new System.Security.SecurityException();};Assert(!Ry.Read(only,Ry.Sid).Absent);
   }finally{Ry.Look=look;}
-  Update26();Hardware27();
+  Update26();Hardware27();News27();
   Console.WriteLine("2.5 • internet, DNS, estabilidade, sensores e chaves OK");
  }
  // Servidor local mínimo: confere o motor inteiro, com limite de pedidos e arquivo recusado, sem usar a internet.
