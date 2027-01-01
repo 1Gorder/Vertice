@@ -2100,7 +2100,7 @@ default:return "M2 12 L22 12";}}
   WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=0,CornerRadius=new CornerRadius(0),ResizeBorderThickness=new Thickness(6),GlassFrameThickness=new Thickness(0),UseAeroCaptionButtons=false});
   var grid=new Grid{Background=B("070C16")};CreateTop(grid);meter.Capture=true;
   pulse.Tick+=async(s,e)=>await Beat();
-  Loaded+=(s,e)=>{if(testing)return;pulse.Start();_=Beat();Reload();RyLoad();_=Updater.Clean(SelfPath);if(Updater.Enabled)LookForUpdate(false);int freed=FreeStuck();if(freed>0)optNote=freed+" cópia(s) presas de uma versão anterior foram liberadas.";if(ResumeRequested)ResumeAtLogin23();};
+  Loaded+=(s,e)=>{if(testing)return;pulse.Start();CheckNews();_=Beat();Reload();RyLoad();_=Updater.Clean(SelfPath);if(Updater.Enabled)LookForUpdate(false);int freed=FreeStuck();if(freed>0)optNote=freed+" cópia(s) presas de uma versão anterior foram liberadas.";if(ResumeRequested)ResumeAtLogin23();};
   StateChanged+=(s,e)=>{if(testing||scene.Light)return;bool low=WindowState==WindowState.Minimized;if(low==resting)return;resting=low;scene.Rest(low);if(low)GC.Collect();};
   Closing+=(s,e)=>{
    if(rySaving||doing||recovering23){e.Cancel=true;Notice("Em andamento","Aguarde o Windows terminar a operação.");return;}
@@ -5746,7 +5746,7 @@ partial class Shell{
   new Place("Windows","Inicialização","power"),new Place("Windows","Processos","activity"),new Place("Windows","Serviços","server"),new Place("Windows","Recursos","layers"),new Place("Windows","Políticas","list-checks"),
   new Place("Programas",InstallPage,"package-open","Instalar"),new Place("Programas","Instalados","layout-grid"),new Place("Programas","Debloat","trash-2"),
   new Place("Manutenção","Reparo","wrench"),new Place("Manutenção","Backup","history")};
- readonly string[] pages=Map.Select(x=>x.Key).Concat(new[]{"Configurações"}).ToArray();
+ readonly string[] pages=Map.Select(x=>x.Key).Concat(new[]{"Novidades","Configurações"}).ToArray();
  readonly StackPanel side=new StackPanel();readonly Dictionary<string,Button> sideButtons=new Dictionary<string,Button>();
  ColumnDefinition sideColumn;Border brandBox;TextBox finder;StackPanel headActions;bool tight;string cameFrom="Início";
  const double SideWide=212,SideTight=62;
@@ -5766,6 +5766,7 @@ partial class Shell{
    case "Debloat":return "Remova o que veio junto e libere espaço.";
    case "Reparo":return "Verificações e consertos do próprio Windows.";
    case "Backup":return "Seus ajustes, o navegador e os saves dos jogos.";
+   case "Novidades":return "O que mudou em cada versão do Vértice.";
    default:return "";
   }
  }
@@ -5773,7 +5774,7 @@ partial class Shell{
  Button SideButton(Place p){
   var label=Txt(p.Label,14,Soft,true);label.TextWrapping=TextWrapping.NoWrap;
   var b=Btn(Horizontal(Sym(p.Icon,Soft,18),label),()=>{finder.Text="";Go(p.Key);},"Transparent",8,14);
-  b.HorizontalContentAlignment=HorizontalAlignment.Left;b.Padding=M(12,8,10,8);b.Margin=M(8,1,8,1);System.Windows.Automation.AutomationProperties.SetName(b,p.Label);b.MouseLeave+=(s,e)=>Highlight();sideButtons[p.Key]=b;return b;
+  b.HorizontalContentAlignment=HorizontalAlignment.Left;b.Padding=M(12,7,10,7);b.Margin=M(8,0,8,0);System.Windows.Automation.AutomationProperties.SetName(b,p.Label);b.MouseLeave+=(s,e)=>Highlight();sideButtons[p.Key]=b;return b;
  }
  Button Tool25(string icon,string hint,Action action){
   var g=Sym(icon,Soft,15);g.Margin=new Thickness(0);var b=Btn(g,action,"Transparent",7);b.Width=40;b.Height=32;b.Padding=new Thickness(0);b.ToolTip=hint;b.HorizontalContentAlignment=HorizontalAlignment.Center;System.Windows.Automation.AutomationProperties.SetName(b,hint);return b;
@@ -5790,9 +5791,9 @@ partial class Shell{
   FrameworkElement box;finder=Find("Buscar ajuste ou ferramenta   (Ctrl K)","",t=>{if(t.Trim()!=""){if(page!="Busca")cameFrom=page;Go("Busca");}else if(page=="Busca")Go(cameFrom);},out box);
   box.MaxWidth=430;box.Height=34;box.Margin=M(26,8,26,8);box.HorizontalAlignment=HorizontalAlignment.Stretch;top.Children.Add(box);Attach(grid,top,1,0);
   string group="";
-  foreach(var p in Map){if(p.Group!=group){group=p.Group;var t=Txt(group,11.5,"7F95B6",true);t.Margin=M(20,13,0,4);t.Tag="group";side.Children.Add(t);}side.Children.Add(SideButton(p));}
-  var foot=SideButton(new Place("","Configurações","settings"));foot.Margin=M(8,6,8,10);
-  var bar=new DockPanel();DockPanel.SetDock(foot,Dock.Bottom);bar.Children.Add(foot);bar.Children.Add(new ScrollViewer{Content=side,VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Focusable=false});Attach(grid,bar,0,1);
+  foreach(var p in Map){if(p.Group!=group){group=p.Group;var t=Txt(group,11.5,"7F95B6",true);t.Margin=M(20,10,0,3);t.Tag="group";side.Children.Add(t);}side.Children.Add(SideButton(p));}
+  var foot=SideButton(new Place("","Configurações","settings"));foot.Margin=M(8,1,8,10);var news=SideButton(new Place("","Novidades","sparkles"));news.Margin=M(8,6,8,1);
+  var bar=new DockPanel();DockPanel.SetDock(foot,Dock.Bottom);bar.Children.Add(foot);DockPanel.SetDock(news,Dock.Bottom);bar.Children.Add(news);bar.Children.Add(new ScrollViewer{Content=side,VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Focusable=false});Attach(grid,bar,0,1);
   body=new StackPanel();scroll=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Focusable=false};
   var main=new DockPanel();DockPanel.SetDock(fixedActions,Dock.Bottom);main.Children.Add(fixedActions);main.Children.Add(scroll);
   Attach(grid,scene,1,1);Attach(grid,surface,1,1);surface.Children.Add(shade);surface.Children.Add(main);shade.Opacity=0;
@@ -5820,7 +5821,7 @@ partial class Shell{
  void Highlight(){
   foreach(var x in sideButtons){
    bool here=x.Key==page||page=="Licenças"&&x.Key=="Configurações"||page=="Licença AGPL"&&x.Key=="Configurações";x.Value.Background=here?B("1A3152"):Brushes.Transparent;
-   var s=(StackPanel)x.Value.Content;((TextBlock)s.Children[1]).Foreground=B(here?White:"B4C5DE");var p=Map.FirstOrDefault(m=>m.Key==x.Key);((Image)s.Children[0]).Source=Sym(p?.Icon??"settings",here?Blue:"93A9C9",18).Source;
+   var s=(StackPanel)x.Value.Content;((TextBlock)s.Children[1]).Foreground=B(here?White:"B4C5DE");var p=Map.FirstOrDefault(m=>m.Key==x.Key);((Image)s.Children[0]).Source=Sym(p?.Icon??(x.Key=="Novidades"?"sparkles":"settings"),here?Blue:"93A9C9",18).Source;
   }
  }
  void Header(){
@@ -5864,6 +5865,7 @@ partial class Shell{
    case "Reparo":Repairs();return;
    case "Backup":BackupCenter();return;
    case "Busca":Results();return;
+   case "Novidades":NewsPage();return;
    case "Configurações":SettingsPage();return;
    case "Licenças":Licenses();return;
    case "Licença AGPL":Add(Pill("arrow-left","Voltar",()=>Go("Licenças")),0);Info("Ajustes, políticas e leitura de estados adaptados do RyTuneX 1.8.1, de Rayen Ghanmi e colaboradores. O Vértice mudou a forma de gravar, guardar e conferir. Código-fonte em github.com/1Gorder/Vertice.");Add(Box(Txt(TuneMap.License,13,Soft)));return;
@@ -5887,7 +5889,7 @@ partial class Shell{
   string q=finder.Text.Trim();var found=new StackPanel();int n=0;
   void Hit(string icon,string title,string where,Action open){if(n++>=60)return;if(found.Children.Count>0)found.Children.Add(Separator());var b=Btn(Row(Horizontal(Sym(icon,Blue,17),Txt(title,14,White,true)),Cap(where)),open,"Transparent",0);b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Padding=M(16,11,16,11);found.Children.Add(b);}
   void Open(string key,Action before=null){finder.Text="";before?.Invoke();Go(key);}
-  foreach(var p in Map.Concat(new[]{new Place("","Configurações","settings")}))if(Includes(p.Label+" "+LabelOf(p.Key)+" "+Subtitle(p.Key),q)){var x=p;Hit(x.Icon,LabelOf(x.Key),"Página",()=>Open(x.Key));}
+  foreach(var p in Map.Concat(new[]{new Place("","Novidades","sparkles"),new Place("","Configurações","settings")}))if(Includes(p.Label+" "+LabelOf(p.Key)+" "+Subtitle(p.Key),q)){var x=p;Hit(x.Icon,LabelOf(x.Key),"Página",()=>Open(x.Key));}
   string[] tabs={"Teste de velocidade","Estabilidade e ping","Servidores DNS","Ajustes de rede"};for(int i=0;i<4;i++)if(Includes(tabs[i],q)){int k=i;Hit("network",tabs[i],"Rede",()=>{dnsTab=k;Open("Rede");});}
   foreach(var key in new[]{"Otimizar","Privacidade","Recursos","Rede"})foreach(var o in OptionsOf(key).Where(o=>Includes(o.Title+" "+o.Note,q))){var x=o;string where=key;Hit("sliders-horizontal",x.Title,where,()=>{finder.Text="";if(where=="Rede")dnsTab=3;Go(where);optFind=x.Title;Again();});}
   if(n==0)Add(Box(Txt("Nada com “"+q+"”. Tente uma palavra mais curta, como mouse, DNS ou temperatura.",14,Soft)),0);else{Add(Box(found,Card,0,12),0);if(n>60)Info("Mostrando os primeiros 60 de "+n+".");}
@@ -6807,6 +6809,62 @@ partial class Shell{
  }
 }
 
+// ---------- 2.7 • novidades dentro do programa ----------
+// O texto vem de NOVIDADES.md, colocado aqui pela compilação. O mesmo arquivo alimenta a página do GitHub.
+static class News{
+ public sealed class Note{public string Title="",Text="";}
+ public sealed class Entry{public Version Number;public List<Note> Notes=new List<Note>();}
+ const string SeenName="VersaoVista",Key=@"HKEY_CURRENT_USER\Software\Vertice";
+ public static readonly Entry[] All=Parse(NewsText.Value);
+ // Lê "## 2.7.0" e as linhas "- **Título.** Texto".
+ internal static Entry[] Parse(string text){
+  var list=new List<Entry>();
+  foreach(var raw in (text??"").Split('\n')){
+   var line=raw.Trim();Version v;
+   if(line.StartsWith("## ",StringComparison.Ordinal)){if(Version.TryParse(line.Substring(3).Trim(),out v))list.Add(new Entry{Number=v});continue;}
+   if(list.Count==0||!line.StartsWith("- ",StringComparison.Ordinal))continue;
+   var m=System.Text.RegularExpressions.Regex.Match(line.Substring(2),@"^\*\*(.+?)\*\*(.*)$");string title=m.Success?m.Groups[1].Value.Trim():"",rest=(m.Success?m.Groups[2].Value:line.Substring(2)).Replace("**","").Replace("`","").Trim();
+   if(m.Success&&(rest.StartsWith(",")||rest.StartsWith(":"))){title=title.TrimEnd('.',':')+(rest.StartsWith(",")?rest.Split(':')[0]:"");int at=rest.IndexOf(':');rest=at<0?"":rest.Substring(at+1).Trim();}
+   if(rest!="")rest=char.ToUpper(rest[0],Logic.Pt)+rest.Substring(1);
+   list[list.Count-1].Notes.Add(new Note{Title=title.TrimEnd('.',':'),Text=rest});
+  }
+  return list.Where(x=>x.Notes.Count>0).OrderByDescending(x=>x.Number).ToArray();
+ }
+ // A última versão aberta nesta conta. Quem vem da 2.6 ou antes não tem esse registro.
+ public static Version Seen{
+  get{try{Version v;return Version.TryParse(Registry.GetValue(Key,SeenName,"") as string??"",out v)?v:null;}catch{return null;}}
+  set{try{Registry.SetValue(Key,SeenName,value.ToString(3));}catch{}}
+ }
+ // Mostra só para quem atualizou. Numa instalação nova não há o que comparar.
+ internal static bool Due(Version seen,Version now,bool usedBefore)=>seen==null?usedBefore:now>seen;
+ public static bool UsedBefore(string self){try{return File.Exists(self+".anterior")||Directory.Exists(Setup.Root)&&Directory.EnumerateFiles(Setup.Root,"ajustes-*.txt").Any()||Registry.CurrentUser.OpenSubKey(@"Software\Vertice")!=null;}catch{return false;}}
+}
+partial class Shell{
+ Version newsFrom;bool newsFresh; // de qual versão a pessoa veio, só logo depois de atualizar
+ void CheckNews(){
+  var seen=News.Seen;newsFresh=News.Due(seen,Updater.Current,News.UsedBefore(SelfPath));newsFrom=seen;
+#if !PREVIEW
+  News.Seen=Updater.Current;
+#endif
+  if(newsFresh&&!ResumeRequested&&News.All.Length>0)Go("Novidades");
+ }
+ void NewsPage(){
+  if(newsFresh){
+   var text=Stack(Txt("Vértice atualizado para a versão "+Build.Version,18,White,true),Gap(Txt("Veja o que mudou. Esta página continua disponível no menu.",13.5,Soft),4));
+   Add(Box(Row(Horizontal(Gap(Sym("circle-check",Mint,26),0,14),text),Pill("check","Entendi",()=>{newsFresh=false;Go("Início");},true)),"12304A",18,12),0);
+  }
+  bool first=!newsFresh;
+  foreach(var e in News.All){
+   bool mine=e.Number==Updater.Current,recent=newsFresh&&(newsFrom==null?mine:e.Number>newsFrom);
+   var head=Horizontal(H("Versão "+e.Number));if(recent)head.Children.Add(Gap(Chip("Novo",Mint),0,0,0,10));else if(mine)head.Children.Add(Gap(Chip("A sua versão",Blue),0,0,0,10));
+   var s=new StackPanel();s.Children.Add(new Border{Padding=M(18,15,16,12),Child=head});
+   foreach(var n in e.Notes){s.Children.Add(Separator());var words=n.Title==""?(FrameworkElement)Txt(n.Text,14,White):n.Text==""?Txt(n.Title,14.5,White,true):Stack(Txt(n.Title,14.5,White,true),Gap(Txt(n.Text,13.5,Soft),3));s.Children.Add(new Border{Padding=M(18,12,18,12),Child=words});}
+   Add(Box(s,Card,0,12),first?0:12);first=false;
+  }
+  Add(ItemRow("Histórico completo","Todas as versões publicadas, no GitHub.",Light("Abrir",()=>OpenOfficial("https://github.com/"+Updater.Repo+"/releases")),"history"),12);
+ }
+}
+
 // ---------- 2.6 • atualização pelo GitHub ----------
 // Só aceita o arquivo da página oficial, de versão mais nova e com o SHA-256 que o GitHub publica. Nada é baixado sem a pessoa pedir.
 static class Updater{
@@ -6907,7 +6965,7 @@ partial class Shell{
  void UpdateCard(double top=0){
   if(fresh==null&&upNote=="")return;
   if(fresh==null){Say(upNote,Blue,top);return;}
-  upLive=Txt(upNote!=""?upNote:"Você usa a "+Build.Version+". O Vértice baixa, confere e abre de novo sozinho.",13,Soft);
+  upLive=Txt(upNote!=""?upNote:"Você usa a "+Build.Version+". O Vértice baixa, confere e abre de novo mostrando o que mudou.",13,Soft);
   Add(Box(Row(Stack(Txt("Versão "+fresh.Number+" disponível",16,White,true),Gap(upLive,3)),Horizontal(Light("Novidades",()=>OpenOfficial(Updater.Page)),Gap(Enable(Pill("arrow-down","Atualizar",UpdateNow,true),!upBusy),0,0,0,8))),"152B4A",15),top);
  }
 }
